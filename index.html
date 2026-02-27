@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双语对齐 · 逐句逐行英译中</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f6f9fc;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .card {
+            max-width: 1100px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            padding: 32px 28px;
+            transition: all 0.2s ease;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin: 0 0 8px 0;
+            background: linear-gradient(145deg, #0b2b44, #1b4f6e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .sub {
+            color: #3b5e7e;
+            font-weight: 400;
+            margin-top: 4px;
+            margin-bottom: 24px;
+            font-size: 1rem;
+            border-left: 4px solid #8ab3cf;
+            padding-left: 16px;
+            background: #ecf3f8;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.4;
+        }
+        textarea {
+            width: 100%;
+            padding: 20px 22px;
+            font-size: 1rem;
+            line-height: 1.6;
+            border: 2px solid #dde7f0;
+            border-radius: 24px;
+            background: #ffffff;
+            resize: vertical;
+            transition: 0.15s;
+            font-weight: 400;
+            color: #0a1a27;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.02);
+        }
+        textarea:focus {
+            border-color: #3f8db3;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(63, 141, 179, 0.15);
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 22px 0 20px;
+        }
+        button {
+            background: white;
+            border: 2px solid #cbdbe9;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #1e3b4f;
+            cursor: pointer;
+            transition: 0.1s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        button i { font-style: normal; font-size: 1.2rem; }
+        button:hover {
+            background: #e7f0f9;
+            border-color: #7fa9c7;
+            transform: scale(0.98);
+        }
+        button.primary {
+            background: #1d4f6e;
+            border-color: #1d4f6e;
+            color: white;
+            box-shadow: 0 8px 18px -8px #1d4f6e80;
+        }
+        button.primary:hover {
+            background: #256f94;
+            border-color: #256f94;
+        }
+        button:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(0.4);
+        }
+        .action-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+        #resultArea {
+            background: #f3f8fd;
+            border-radius: 28px;
+            padding: 20px 16px;
+            border: 2px solid #d4e2f0;
+            min-height: 200px;
+            max-height: 600px;
+            overflow-y: auto;
+            transition: 0.2s;
+        }
+        .result-placeholder {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 180px;
+            color: #5f7f9b;
+            font-style: italic;
+            background: #eaf1f9;
+            border-radius: 20px;
+            margin: 8px;
+        }
+        .bilingual-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 14px 18px;
+            background: white;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(31, 55, 79, 0.06);
+            border: 1px solid #e0ecf5;
+            transition: 0.1s;
+        }
+        .bilingual-row:hover {
+            border-color: #b3cfE5;
+            background: #fdfeff;
+        }
+        .original-text {
+            flex: 1 1 45%;
+            font-weight: 500;
+            color: #0f283b;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #f2f7fd;
+            padding: 10px 14px;
+            border-radius: 16px;
+            border: 1px solid #dae8f2;
+        }
+        .arrow-sep {
+            flex: 0 0 auto;
+            font-size: 1.6rem;
+            color: #678ead;
+            font-weight: 300;
+            line-height: 1.4;
+        }
+        .translated-text {
+            flex: 1 1 45%;
+            font-weight: 400;
+            color: #003153;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #e8f2fa;
+            padding: 10px 14px;
+            border-radius: 16px;
+            border: 1px solid #c5dcee;
+        }
+        .translated-text:empty::before {
+            content: "⏳ 翻译中";
+            color: #658097;
+            font-style: italic;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #567d9a;
+        }
+        .footer-note {
+            font-size: 0.8rem;
+            color: #6a8aa8;
+            margin-top: 24px;
+            text-align: center;
+            border-top: 1px dashed #bed5e9;
+            padding-top: 18px;
+        }
+        .footer-note a {
+            color: #1f628b;
+            text-decoration: none;
+        }
+        .badge {
+            background: #cbe0f0;
+            color: #153e57;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        @media (max-width: 600px) {
+            .card { padding: 20px 16px; }
+            .bilingual-row { flex-direction: column; gap: 8px; }
+            .arrow-sep { align-self: center; transform: rotate(90deg); }
+            .original-text, .translated-text { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>📘 EN → 中文 · 逐句/行对齐</h1>
+    <div class="sub">粘贴英文段落，选择「按行」或「按句」拆分，自动逐条翻译并对照显示</div>
+
+    <textarea id="sourceText" rows="7" placeholder="Paste your English text here...&#10;e.g.&#10;Machine learning is fascinating. It changes everything.&#10;Another line with multiple sentences? Yes!">Machine learning is fascinating. It changes everything.
+Another line with multiple sentences? Yes!</textarea>
+
+    <div class="toolbar">
+        <button id="btnLine" class="primary"><i>📄</i> 按行翻译</button>
+        <button id="btnSentence"><i>🔤</i> 按句翻译</button>
+        <div class="action-group">
+            <button id="btnClear"><i>🗑️</i> 清空</button>
+        </div>
+    </div>
+
+    <!-- 结果展示区 -->
+    <div id="resultArea">
+        <div class="result-placeholder">
+            ⚡ 点击上方按钮，译文会逐条出现
+        </div>
+    </div>
+    <div class="footer-note">
+        🌐 翻译由 <strong>MyMemory API</strong> 提供（免费层级，限速演示） • 每句间隔 300ms 避免限流
+    </div>
+</div>
+
+<script>
+    (function() {
+        // DOM 元素
+        const sourceText = document.getElementById('sourceText');
+        const resultArea = document.getElementById('resultArea');
+        const btnLine = document.getElementById('btnLine');
+        const btnSentence = document.getElementById('btnSentence');
+        const btnClear = document.getElementById('btnClear');
+
+        // 状态控制
+        let currentRequestId = null;           // 用于忽略过时的请求
+        let isTranslating = false;              // 防止重复点击
+
+        // 辅助：延迟函数
+        const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        // ---------- 分割器 ----------
+        // 按行分割 (保留原始行，过滤掉完全空白或仅空格的行)
+        function splitIntoLines(text) {
+            if (!text.trim()) return [];
+            return text.split(/\r?\n/).filter(line => line.trim() !== '');
+        }
+
+        // 按句子分割 (英文: 以 . ! ? 结尾，保留标点)
+        function splitIntoSentences(text) {
+            if (!text.trim()) return [];
+            const sentences = [];
+            // 正则匹配句子:  [^.!?] 非句尾标点， +[.!?] 结尾标点，后面可能跟空格或结束
+            const regex = /[^.!?]+[.!?]+(\s|$)/g;
+            let match;
+            let lastIndex = 0;
+            while ((match = regex.exec(text)) !== null) {
+                let sentence = match[0].trim();            // 去除首尾空格，保留内部空格和标点
+                if (sentence) sentences.push(sentence);
+                lastIndex = regex.lastIndex;
+            }
+            // 剩余部分（可能最后一句没有句号/问号/感叹号）
+            if (lastIndex < text.length) {
+                let remaining = text.slice(lastIndex).trim();
+                if (remaining) sentences.push(remaining);
+            }
+            // 如果以上方法没抓到任何句子，但文本非空，降级返回整个文本（按块处理）
+            if (sentences.length === 0 && text.trim()) {
+                return [text.trim()];
+            }
+            return sentences;
+        }
+
+        // ---------- 翻译单句 (基于 MyMemory) ----------
+        async function translateSegment(segment) {
+            if (!segment || !segment.trim()) return '';
+            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(segment)}&langpair=en|zh-CN`;
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP error ${response.status}`);
+                }
+                const data = await response.json();
+                // 解析译文
+                if (data && data.responseData && data.responseData.translatedText) {
+                    return data.responseData.translatedText;
+                } else if (data && data.responseStatus === 403) {
+                    return '[限额超支或密钥无效]';
+                } else {
+                    return '[翻译无返回]';
+                }
+            } catch (err) {
+                console.warn('翻译请求失败:', err);
+                return '[请求错误]';
+            }
+        }
+
+        // ---------- 通用翻译流程 (分割数组 + requestId) ----------
+        async function performTranslation(segments, requestId) {
+            // 清空结果区，构建占位卡片
+            resultArea.innerHTML = '';
+            if (!segments || segments.length === 0) {
+                resultArea.innerHTML = '<div class="result-placeholder">📭 没有可翻译的文本 (请粘贴内容)</div>';
+                return;
+            }
+
+            // 存储每一行的“译文span”以便后续更新
+            const translationSpans = [];
+
+            // 创建每一行的DOM结构
+            segments.forEach((orig, index) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'bilingual-row';
+
+                const originalSpan = document.createElement('div');
+                originalSpan.className = 'original-text';
+                originalSpan.textContent = orig;   // 保留原始格式
+
+                const arrowSpan = document.createElement('div');
+                arrowSpan.className = 'arrow-sep';
+                arrowSpan.textContent = '→';
+
+                const translationSpan = document.createElement('div');
+                translationSpan.className = 'translated-text';
+                translationSpan.textContent = '';   // 初始为空，通过伪元素显示“翻译中”
+                translationSpan.setAttribute('data-index', index);
+
+                rowDiv.appendChild(originalSpan);
+                rowDiv.appendChild(arrowSpan);
+                rowDiv.appendChild(translationSpan);
+
+                resultArea.appendChild(rowDiv);
+                translationSpans.push(translationSpan);
+            });
+
+            // 逐个翻译 (间隔300ms)
+            for (let i = 0; i < segments.length; i++) {
+                // 如果请求ID改变，放弃后续翻译（不再更新DOM）
+                if (currentRequestId !== requestId) {
+                    console.log('检测到新请求，终止旧翻译队列');
+                    return;
+                }
+
+                const segment = segments[i];
+                const targetSpan = translationSpans[i];
+
+                // 更新占位为更明确的状态 (可选)
+                if (targetSpan) {
+                    targetSpan.textContent = '';   // 保持伪元素显示“翻译中”
+                }
+
+                // 只有非空字符串才调用API
+                let translation = '';
+                if (segment.trim()) {
+                    translation = await translateSegment(segment);
+                } else {
+                    translation = '';
+                }
+
+                // 再次检查请求ID (防止更新到旧的UI)
+                if (currentRequestId !== requestId) {
+                    return;
+                }
+
+                // 更新对应的译文框
+                if (targetSpan) {
+                    targetSpan.textContent = translation || ' ';  // 空则显示空白占位
+                }
+
+                // 除了最后一句，都稍作等待 (限流)
+                if (i < segments.length - 1) {
+                    await delay(320);  // 稍大于300ms避免触发限流
+                }
+            }
+
+            // 全部完成后，可以修改按钮状态 (不需要额外动作)
+        }
+
+        // ---------- 按钮交互：按行 ----------
+        btnLine.addEventListener('click', async () => {
+            if (isTranslating) {
+                alert('已有翻译任务进行中，请稍候……');
+                return;
+            }
+
+            const rawText = sourceText.value;
+            if (!rawText.trim()) {
+                resultArea.innerHTML = '<div class="result-placeholder">⚠️ 请先粘贴英文</div>';
+                return;
+            }
+
+            // 生成新请求ID，废弃之前的
+            const newRequestId = Symbol('request');
+            currentRequestId = newRequestId;
+
+            // 锁定按钮
+            isTranslating = true;
+            setButtonsDisabled(true);
+
+            // 分割行
+            const lines = splitIntoLines(rawText);
+
+            // 开始翻译
+            await performTranslation(lines, newRequestId);
+
+            // 解锁按钮 (如果当前request还是这个，才解锁；否则已经被新请求取代，不解锁？但按钮应该由最新请求解锁)
+            if (currentRequestId === newRequestId) {
+                setButtonsDisabled(false);
+                isTranslating = false;
+            } else {
+                // 如果被覆盖，旧请求完成但不再持有锁，但按钮可能还被上一个锁住？
+                // 实际上currentRequestId改变时，performTranslation内部会提前返回，不会调用解锁。
+                // 我们需要确保最终锁释放。最安全：在performTranslation结束后总是尝试解锁，但需要检查是否最新的请求。
+                // 这里重新判断: 如果当前requestId仍等于newRequestId，说明没有被新任务打断，解锁。否则已经被打断，但打断的任务会管理自己的锁。
+                // 如果被打断，currentRequestId是新的ID，而新任务的performTranslation会负责解锁。
+                // 但为防止死锁，如果currentRequestId不等于newRequestId, 说明本任务已过期，不用操作。
+            }
+        });
+
+        // ---------- 按钮交互：按句 ----------
+        btnSentence.addEventListener('click', async () => {
+            if (isTranslating) {
+                alert('已有翻译任务进行中，请稍候……');
+                return;
+            }
+
+            const rawText = sourceText.value;
+            if (!rawText.trim()) {
+                resultArea.innerHTML = '<div class="result-placeholder">⚠️ 请先粘贴英文</div>';
+                return;
+            }
+
+            const newRequestId = Symbol('request');
+            currentRequestId = newRequestId;
+
+            isTranslating = true;
+            setButtonsDisabled(true);
+
+            const sentences = splitIntoSentences(rawText);
+
+            await performTranslation(sentences, newRequestId);
+
+            if (currentRequestId === newRequestId) {
+                setButtonsDisabled(false);
+                isTranslating = false;
+            }
+        });
+
+        // 清空按钮
+        btnClear.addEventListener('click', () => {
+            // 清空文本域
+            sourceText.value = '';
+            // 清空结果区域，回到占位符
+            resultArea.innerHTML = '<div class="result-placeholder">📋 已清空，粘贴英文开始</div>';
+            // 如果有翻译进行中，通过改变requestId让旧任务失效
+            currentRequestId = Symbol('clear');
+            // 确保按钮使能
+            setButtonsDisabled(false);
+            isTranslating = false;
+        });
+
+        // 辅助: 锁定/解锁全部操作按钮 (避免同时点击)
+        function setButtonsDisabled(disabled) {
+            btnLine.disabled = disabled;
+            btnSentence.disabled = disabled;
+            btnClear.disabled = disabled;   // 清空按钮是否可点？可保持可用，但以防万一也锁住
+        }
+
+        // 初始化占位 (如果textarea有默认内容，可以显示友好提示，但不要自动翻译)
+        // 预留: 按需加载, 什么都不做。
+
+        // 处理快捷键 (可选)
+        window.addEventListener('load', () => {
+            // 如果默认内容不为空，结果区占位仍然显示，不自动触发
+        });
+
+        // 异常保护: 假如用户点击后很快又点另一个模式，通过isTranslating拦截。
+        // 同时，如果由于某些原因按钮未解锁，可以手动干预，但逻辑已覆盖。
+
+        // 附加小功能：点击后自动聚焦结果区 (无)
+    })();
+</script>
+</body>
+</html>
